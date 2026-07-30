@@ -92,7 +92,42 @@ The signature: **stock V (read linearly) is ~7× the K floor; #46329 V is at the
 floor.** Real measured values from this repo's live sm120 run are in
 [`evidence/`](evidence/) and pasted below.
 
-<!-- LIVE_RESULTS -->
+### Live result — RTX 5090 (sm120), 2026-07-30
+
+Real output from this repo on an RTX 5090 (compute capability 12.0, driver
+580.159.03), torch 2.9.1+cu128, nvcc 12.8, kernel compiled `sm_120a`. Full logs:
+[`evidence/roundtrip_20260730T074908Z.log`](evidence/roundtrip_20260730T074908Z.log),
+[`evidence/env_20260730T074908Z.txt`](evidence/env_20260730T074908Z.txt).
+
+```
+writer (swizzle_v_sf)      | kv_heads | K rel-L2 | V rel-L2 (read linear) | V rel-L2 (deswizzled)
+-------------------------------------------------------------------------------------------------
+STOCK (=true, pre-#46329) |        1 |   0.0950 |                0.6682 | 0.0950
+#46329 (=false, sm12x)    |        1 |   0.0950 |                0.0950 | 0.6669
+STOCK (=true, pre-#46329) |        2 |   0.0950 |                0.6680 | 0.0953
+#46329 (=false, sm12x)    |        2 |   0.0950 |                0.0953 | 0.6655
+STOCK (=true, pre-#46329) |        4 |   0.0951 |                0.6686 | 0.0954
+#46329 (=false, sm12x)    |        4 |   0.0951 |                0.0954 | 0.6682
+STOCK (=true, pre-#46329) |        8 |   0.0951 |                0.6691 | 0.0954
+#46329 (=false, sm12x)    |        8 |   0.0951 |                0.0954 | 0.6681
+
+RESULT: PASS -- stock-corrupt vs #46329-fixed reproduced
+```
+
+- **Stock writer**: V read linearly = **0.668** — ~7× the K floor (0.095). This
+  is the #50084 corruption on consumer Blackwell. De-swizzling restores V to
+  **0.095** (lossless permutation).
+- **#46329 writer**: V read linearly = **0.095** — at the K floor. Fixed.
+
+These match seanyourhighness's sm120 signature (K ≈ 0.095, unpatched V far
+outside it, ~7× gap) and TechPrototyper's public sm121/GB10 table (K ≈ 0.095,
+V-linear ≈ 0.64–0.67, V-deswizzled ≈ 0.095) in #50084.
+
+> Note the last column is the *correct* read only for the **stock** writer. For
+> the #46329 (linear) writer, applying the de-swizzle is the *wrong* read, so it
+> (correctly) shows ~0.667 — the mirror image, a self-consistency check that the
+> de-swizzle is a real permutation.
+
 
 ## The capability
 

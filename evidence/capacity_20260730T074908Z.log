@@ -1,0 +1,15 @@
+NVFP4 KV storage format
+  bf16              : 16.000 bits/element
+  nvfp4  (4b E2M1 + 8b E4M3 scale / 16 elems) : 4.500 bits/element
+  capacity ratio    : 16 / 4.5 = 3.556x
+
+Per-token KV footprint  (layers=48, kv_heads=8, head_dim=256)
+  bf16   : 384.00 KiB/token
+  nvfp4  : 108.00 KiB/token
+  ratio  : 3.556x more tokens per GiB
+
+MEASURED (cited, jethac DG per-page cert fullcert_20260728):
+  3.556x -> bf16 35,062 tok vs nvfp4 124,669 tok (gmu 0.6, max_model_len 6596, head_dim 512)
+  needle/passkey retrieval == bf16 (McNemar p=1.0)
+
+Theory 3.556x == measured 3.556x  ->  the capacity headline is the format, not a benchmark artifact.

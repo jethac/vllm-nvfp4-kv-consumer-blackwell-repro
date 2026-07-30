@@ -21,7 +21,16 @@
 // #46329-fixed contrast, model-free, exactly mirroring the Table-1 round-trip
 // methodology posted by seanyourhighness and TechPrototyper in issue #50084.
 
+// Re-enable CUDA half/bf16 conversion operators that torch cpp_extension
+// disables via -D__CUDA_NO_*; the vendored nvfp4 device code needs them.
+#undef __CUDA_NO_HALF_OPERATORS__
+#undef __CUDA_NO_HALF_CONVERSIONS__
+#undef __CUDA_NO_BFLOAT16_CONVERSIONS__
+#undef __CUDA_NO_HALF2_OPERATORS__
+
 #include <torch/extension.h>
+#include <ATen/cuda/CUDAContext.h>
+#include <c10/cuda/CUDAException.h>
 
 #define NVFP4_ENABLE_ELTS16 1
 #include "nvfp4_utils.cuh"
