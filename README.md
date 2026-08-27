@@ -92,6 +92,16 @@ The signature: **stock V (read linearly) is ~7× the K floor; #46329 V is at the
 floor.** Real measured values from this repo's live sm120 run are in
 [`evidence/`](evidence/) and pasted below.
 
+### Arch targeting
+
+The round-trip extension targets the GPU that is present: with nvcc >= 12.9
+it compiles the family-conditional `120f` target (one binary for sm_120 and
+sm_121); older nvcc falls back to the exact local arch. The original hard
+`sm_120a` pin failed on GB10 / DGX Spark (sm_121) with
+`cudaErrorNoKernelImageForDevice`. Verified on GB10 (sm_121, nvcc 13.0,
+torch 2.13.0+cu130) on 2026-08-27: identical stock-corrupt vs fixed table
+as the sm_120 run below (V rel-L2 0.667 stock, 0.095 fixed).
+
 ### Live result — RTX 5090 (sm120), 2026-07-30
 
 Real output from this repo on an RTX 5090 (compute capability 12.0, driver

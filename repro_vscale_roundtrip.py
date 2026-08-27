@@ -38,15 +38,41 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 E2M1_MAG = np.array([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0], dtype=np.float32)
 
 
+def _sm12x_arch():
+    """Pick the gencode target for the GPU that is actually present.
+
+    A hard sm_120a pin fails on GB10 / DGX Spark (sm_121) with
+    cudaErrorNoKernelImageForDevice. With nvcc >= 12.9 the family target
+    120f covers sm_120 and sm_121 in one binary; older nvcc (12.8) does
+    not know the f suffix, so fall back to the exact arch of the local
+    device, which preserves the old behaviour on sm_120.
+    """
+    import re
+    import subprocess
+
+    major, minor = torch.cuda.get_device_capability()
+    if major != 12:
+        raise SystemExit(f"this repro targets sm_12x, found sm_{major}{minor}")
+    out = subprocess.run(
+        ["nvcc", "--version"], capture_output=True, text=True
+    ).stdout
+    m = re.search(r"release (\d+)\.(\d+)", out)
+    nvcc = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+    return "120f" if nvcc >= (12, 9) else f"{major}{minor}a"
+
+
 def build_ext():
-    os.environ.setdefault("TORCH_CUDA_ARCH_LIST", "12.0a")
+    arch = _sm12x_arch()
+    os.environ.setdefault(
+        "TORCH_CUDA_ARCH_LIST", "12.0f" if arch == "120f" else f"12.{arch[2]}a"
+    )
     return load(
         name="nvfp4_kv_roundtrip",
         sources=[os.path.join(HERE, "kernel", "nvfp4_kv_roundtrip.cu")],
         extra_include_paths=[os.path.join(HERE, "kernel")],
         extra_cuda_cflags=[
             "-O3",
-            "-gencode=arch=compute_120a,code=sm_120a",
+            f"-gencode=arch=compute_{arch},code=sm_{arch}",
             "--expt-relaxed-constexpr",
         ],
         verbose=True,
